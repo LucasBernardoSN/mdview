@@ -3,7 +3,7 @@
 Visualizador de markdown para trechos colados. Copie a resposta de uma IA, abra o MDView e veja o
 texto formatado: tabelas, código com destaque, fórmulas e diagramas.
 
-> Em desenvolvimento. O endereço publicado entra na próxima versão.
+Endereço: <https://lucasbernardosn.github.io/mdview/>
 
 ## O que renderiza
 
