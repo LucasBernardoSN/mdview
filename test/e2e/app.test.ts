@@ -3,12 +3,25 @@
  * Teste de ponta a ponta do build no Chrome headless, via DevTools Protocol e sem dependências.
  *
  * Sobe o `vite preview`, cola o trecho de `sample.md` e confere renderização, edição, colagem,
- * cópia formatada, tema, impressão, tela estreita e violações da CSP. Os prints ficam em `test/e2e/.output/`.
+ * cópia formatada, tema, impressão, tela estreita e violações da CSP. Confere também a PWA:
+ * instalabilidade, manifesto, pré-cache do service worker, abertura com a área de transferência,
+ * `theme-color`, atualização silenciosa e uso offline. Os prints ficam em `test/e2e/.output/`.
  *
  * Particularidades do headless:
  * - As flags de tema escuro da linha de comando não têm efeito: o tema é emulado pelo CDP.
  * - O `.click()` sintético não conta como gesto do usuário para o `execCommand('copy')`: o clique
  *   vem do `Input.dispatchMouseEvent`.
+ * - A abertura só lê a área de transferência com a permissão `clipboard-read` já concedida (na aba
+ *   do navegador, a permissão `prompt` não lê). Por isso os cenários de abertura com texto vêm
+ *   depois do `Browser.grantPermissions`, e os que reabrem a página esvaziam a área antes.
+ * - A página só é controlada pelo service worker a partir da segunda abertura: sem `clientsClaim`,
+ *   a primeira carga registra o worker mas não passa a ser controlada por ele.
+ * - O cenário offline cola o exemplo sem a linha `<img src=x>`: a imagem busca `/x` na rede e,
+ *   sem servidor, o erro de rede é esperado e não vem do app.
+ * - A atualização silenciosa acrescenta uma linha ao `dist/sw.js` e a restaura no fim (inclusive
+ *   em caso de falha). O cenário offline encerra o `vite preview`, e por isso vem por último.
+ * - Os quadros da abertura são registrados por `Page.addScriptToEvaluateOnNewDocument` em
+ *   `window.__frames`: cada item diz se o editor estava visível naquele quadro.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
 import {
@@ -38,9 +51,17 @@ const OUTPUT = join(HERE, '.output');
 const PORT = 4173;
 const APP_URL = `http://127.0.0.1:${PORT}/`;
 const SAMPLE = readFileSync(join(HERE, 'sample.md'), 'utf8');
+/** Sem a linha do `<img src=x>`, que busca `/x` na rede: offline essa imagem falharia por desenho. */
+const SAMPLE_WITHOUT_IMAGE = SAMPLE.split('\n')
+  .filter((line) => !line.includes('<img src=x'))
+  .join('\n');
 
 const failures: string[] = [];
 const processes: ChildProcess[] = [];
+const SW_FILE = join(ROOT, 'dist/sw.js');
+let previewServer: ChildProcess | undefined;
+/** Conteúdo original do `sw.js`, restaurado no fim porque o cenário de atualização o altera. */
+const swOriginal = readFileSync(SW_FILE, 'utf8');
 
 function check(name: string, ok: boolean, detail?: unknown): void {
   console.info(
@@ -86,6 +107,7 @@ async function startPreview(): Promise<void> {
     },
   );
   processes.push(server);
+  previewServer = server;
   await waitFor(
     () =>
       fetch(APP_URL).then(
@@ -237,7 +259,7 @@ async function open(): Promise<void> {
   await waitFor(
     () =>
       evaluate<boolean>(
-        `document.readyState === 'complete' && document.title !== ''`,
+        `document.readyState === 'complete' && document.title !== '' && document.getElementById('layout')?.classList.contains('starting') === false`,
       ),
     'a página carregar',
   );
@@ -292,6 +314,11 @@ const themeState = () =>
     checked: [...document.querySelectorAll('#theme-menu input:checked')].map((input) => input.value),
   })`);
 
+const themeColorMeta = () =>
+  evaluate<string | null>(
+    `document.querySelector('meta[name="theme-color"]')?.getAttribute('content') ?? null`,
+  );
+
 const isEditing = () =>
   evaluate<boolean>(
     `document.getElementById('layout').classList.contains('editing')`,
@@ -310,6 +337,27 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `window.__csp = []; document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));`,
   });
+  // Por cerca de 1 s depois que o #layout existe, grava a cada quadro se o editor estava visível.
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.__frames = [];
+      (() => {
+        const giveUp = performance.now() + 5000;
+        let until = 0;
+        const tick = () => {
+          const layout = document.getElementById('layout');
+          if (layout && !until) {
+            until = performance.now() + 1000;
+          }
+          if (layout) {
+            window.__frames.push(layout.classList.contains('editing') && !layout.classList.contains('starting'));
+          }
+          if ((until && performance.now() < until) || (!until && performance.now() < giveUp)) {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      })();`,
+  });
   await viewport(1000);
   await colorScheme('dark');
 
@@ -327,6 +375,49 @@ try {
     palette: 'mdview',
     checked: ['system', 'mdview'],
   });
+  checkEqual(
+    'theme-color segue o fundo do tema escuro',
+    await themeColorMeta(),
+    'rgb(17, 17, 19)',
+  );
+
+  // 1b. Instalável: manifesto válido e service worker registrado
+  await evaluate(`navigator.serviceWorker.ready.then(() => true)`);
+  let installability: unknown;
+  await waitFor(async () => {
+    installability = (await send('Page.getInstallabilityErrors'))
+      .installabilityErrors;
+    return JSON.stringify(installability) === '[]';
+  }, 'a página ficar instalável').catch(() => undefined);
+  checkEqual('página instalável', installability, []);
+  const appManifest = (await send('Page.getAppManifest')) as {
+    errors: unknown[];
+    data: string;
+  };
+  checkEqual('manifesto sem erros', appManifest.errors, []);
+  const manifest = JSON.parse(appManifest.data);
+  checkEqual(
+    'manifesto do app',
+    {
+      name: manifest.name,
+      display: manifest.display,
+      clientMode: manifest.launch_handler?.client_mode,
+    },
+    { name: 'MDView', display: 'standalone', clientMode: 'navigate-new' },
+  );
+
+  // 1c. Pré-cache: o Mermaid vai inteiro, as fontes só em woff2 e o sw.js não se inclui
+  const precache = readFileSync(SW_FILE, 'utf8');
+  checkEqual(
+    'pré-cache com elk e mermaid.core, sem .ttf nem .woff',
+    {
+      elk: precache.includes('assets/elk-'),
+      mermaid: precache.includes('assets/mermaid.core-'),
+      ttf: precache.includes('.ttf'),
+      woff: precache.includes('.woff"'),
+    },
+    { elk: true, mermaid: true, ttf: false, woff: false },
+  );
 
   // 2. Trecho colado no modo de leitura
   await pressKey('#source', 'Escape');
@@ -453,6 +544,34 @@ try {
     { h2: 'Do botão Colar', toast: 'Trecho colado' },
   );
 
+  // 7c. Abertura com a área de transferência (a permissão já foi concedida)
+  await evaluate(`navigator.clipboard.writeText('# Da área de transferência')`);
+  await open();
+  await sleep(1200);
+  checkEqual(
+    'abre em leitura com o texto copiado',
+    await evaluate(
+      `({ editing: document.getElementById('layout').classList.contains('editing'), starting: document.getElementById('layout').classList.contains('starting'), h1: document.querySelector('#preview h1')?.textContent })`,
+    ),
+    { editing: false, starting: false, h1: 'Da área de transferência' },
+  );
+  const frames = await evaluate<boolean[]>('window.__frames');
+  check(
+    'o editor não aparece antes da leitura',
+    frames.length > 0 && !frames.includes(true),
+    { frames: frames.length, visible: frames.filter(Boolean).length },
+  );
+  await evaluate(`navigator.clipboard.writeText('')`);
+  await open();
+  checkEqual(
+    'área de transferência vazia abre no editor com foco',
+    await evaluate(
+      `({ editing: document.getElementById('layout').classList.contains('editing'), starting: document.getElementById('layout').classList.contains('starting'), focused: document.activeElement.id })`,
+    ),
+    { editing: true, starting: false, focused: 'source' },
+  );
+  await pressKey('#source', 'Escape');
+
   // 8. Cores da paleta MDView no escuro do sistema (Radix slate 1 e 12, blue 3)
   await paste(SAMPLE);
   checkEqual('paleta MDView no escuro', await themeColors(), {
@@ -520,6 +639,11 @@ try {
   });
   await pressKey('#theme-menu input[value="light"]', 'e');
   check('tecla E no menu não abre o editor', !(await isEditing()));
+  checkEqual(
+    'theme-color acompanha o modo claro',
+    await themeColorMeta(),
+    'rgb(255, 255, 255)',
+  );
   await screenshot('mdview-light', 1600);
   await viewport(1000);
   await click('#theme-menu input[value="github"]');
@@ -532,7 +656,8 @@ try {
   await screenshot('github-light', 1600);
   await viewport(1000);
 
-  // 12. A escolha vale na próxima abertura
+  // 12. A escolha vale na próxima abertura (com a área de transferência vazia, abre no editor)
+  await evaluate(`navigator.clipboard.writeText('')`);
   await open();
   checkEqual('tema salvo na reabertura', await themeState(), {
     scheme: 'light',
@@ -583,7 +708,73 @@ try {
   }
   await viewport(1000);
 
-  // 14. Nada bloqueado pela CSP nem erro no console
+  // 14. Atualização silenciosa: a versão nova espera e só assume na próxima abertura
+  await evaluate(`navigator.clipboard.writeText('')`);
+  await open();
+  await waitFor(
+    () => evaluate<boolean>('navigator.serviceWorker.controller !== null'),
+    'a página ser controlada pelo service worker',
+  );
+  await evaluate('window.__semReload = true');
+  writeFileSync(SW_FILE, `${swOriginal}\n// e2e: versão nova\n`);
+  await evaluate(
+    `navigator.serviceWorker.getRegistration().then((registration) => registration.update())`,
+  );
+  await waitFor(
+    () =>
+      evaluate<boolean>(
+        `navigator.serviceWorker.getRegistration().then((registration) => registration.waiting !== null)`,
+      ),
+    'a versão nova ficar em espera',
+  );
+  checkEqual(
+    'versão nova espera sem recarregar a janela aberta',
+    await evaluate('window.__semReload'),
+    true,
+  );
+  await send('Page.navigate', { url: 'about:blank' });
+  // A versão em espera só assume depois que a janela deixa o app, e a navegação seguinte não pode
+  // chegar antes disso: senão a nova página ainda nasce controlada pelo worker antigo.
+  await sleep(1000);
+  await open();
+  await waitFor(
+    () =>
+      evaluate<boolean>(
+        `navigator.serviceWorker.getRegistration().then((registration) => registration.waiting === null && registration.active !== null)`,
+      ),
+    'a versão nova assumir na próxima abertura',
+  );
+  check('versão nova assume na próxima abertura', true);
+  writeFileSync(SW_FILE, swOriginal);
+
+  // 15. Offline: sem o servidor, o app abre e renderiza do cache
+  previewServer?.kill();
+  await waitFor(
+    async () =>
+      !(await fetch(APP_URL).then(
+        () => true,
+        () => false,
+      )),
+    'o vite preview encerrar',
+  );
+  check('servidor encerrado', true);
+  await open();
+  await paste(SAMPLE_WITHOUT_IMAGE);
+  checkEqual(
+    'offline renderiza o Mermaid e carrega as fontes do KaTeX',
+    await evaluate(`(async () => {
+      await document.fonts.ready;
+      const fonts = [...document.fonts].filter((font) => font.family.includes('KaTeX'));
+      return {
+        mermaidSvg: document.querySelectorAll('#preview .mermaid-diagram svg').length,
+        katexLoaded: fonts.some((font) => font.status === 'loaded'),
+        katexError: fonts.some((font) => font.status === 'error'),
+      };
+    })()`),
+    { mermaidSvg: 1, katexLoaded: true, katexError: false },
+  );
+
+  // 16. Nada bloqueado pela CSP nem erro no console
   checkEqual('sem violações da CSP', await evaluate('window.__csp'), []);
   checkEqual('sem erros no console', browserErrors, []);
 } catch (error) {
@@ -594,6 +785,7 @@ try {
   for (const child of processes) {
     child.kill();
   }
+  writeFileSync(SW_FILE, swOriginal);
 }
 
 console.info(

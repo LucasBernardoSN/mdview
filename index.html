@@ -13,6 +13,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>MDView</title>
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon-180x180.png">
+<!-- Valor inicial, o main.ts o atualiza com o fundo do tema em uso -->
+<meta name="theme-color" content="#111113">
 <link rel="stylesheet" href="./src/styles/index.css">
 <!-- Aplica o tema salvo antes da primeira pintura: um script de módulo só rodaria depois -->
 <script src="/theme-boot.js"></script>
@@ -29,8 +32,11 @@
     <button type="button" id="btn-theme" popovertarget="theme-menu" title="Modo claro ou escuro e paleta de cores"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg><span class="label">Tema</span><svg class="icon caret" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
 </header>
-<!-- Nasce com o editor aberto, o estado de quando o app abre sem trecho: evita trocar de layout na abertura -->
-<main class="layout editing" id="layout">
+<!--
+  Nasce no editor, o estado de quando o app abre sem trecho, e escondido (`starting`) até o main.ts
+  decidir entre editor e leitura conforme a área de transferência. Evita trocar de layout na abertura.
+-->
+<main class="layout editing starting" id="layout">
   <textarea id="source" spellcheck="false" aria-label="Markdown" placeholder="Cole o markdown aqui (Ctrl+V)"></textarea>
   <div class="preview-scroll" id="preview-scroll">
     <article id="preview" class="markdown-body"></article>

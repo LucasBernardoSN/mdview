@@ -154,6 +154,22 @@ button:focus-visible {
   color: var(--muted);
 }
 
+/*
+ * Na abertura o main.ts ainda decide entre editor e leitura, conforme a área de transferência, e o
+ * layout fica escondido até lá. A animação é a garantia em CSS puro: se o JavaScript falhar ou
+ * demorar, o editor aparece depois de 300 ms. A barra não entra nessa regra.
+ */
+.layout.starting {
+  visibility: hidden;
+  animation: show-layout 0s 300ms forwards;
+}
+
+@keyframes show-layout {
+  to {
+    visibility: visible;
+  }
+}
+
 .layout.editing {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }

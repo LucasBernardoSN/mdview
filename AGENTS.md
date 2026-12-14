@@ -10,6 +10,7 @@ no GitHub Pages. Tudo roda no navegador: o trecho nunca sai da máquina.
 |---|---|
 | `pnpm dev` | Servidor de desenvolvimento |
 | `pnpm build` | Build em `dist/` |
+| `pnpm icons` | Gera os PNGs da PWA em `public/` a partir de `public/favicon.svg` |
 | `pnpm test` | Testes unitários (Vitest com jsdom) |
 | `pnpm test:e2e` | Build e teste de ponta a ponta no Chrome headless |
 | `pnpm check` | Biome, `tsc`, testes unitários e e2e |
@@ -25,6 +26,8 @@ Antes de concluir uma mudança: `pnpm check` sem erros nem avisos.
   escalas de `radix.css`. `markdown.css` (derivado do github-markdown-css) e `code.css` (destaque
   do highlight.js) só usam esses tokens.
 - `public/theme-boot.js`: aplica o tema salvo antes da primeira pintura.
+- `pwa-assets.config.ts`: configuração do gerador de ícones (`pnpm icons`). Os PNGs gerados ficam
+  versionados em `public/`. A configuração da PWA (manifesto e Workbox) fica no `vite.config.ts`.
 - `src/main.ts`: estado do editor e eventos.
 - `test/unit/`: Vitest. `test/e2e/`: teste via DevTools Protocol, sem dependências. O cabeçalho
   do arquivo explica as particularidades do Chrome headless.
@@ -49,3 +52,9 @@ Antes de concluir uma mudança: `pnpm check` sem erros nem avisos.
   atualizar o github-markdown-css, refaça a troca de cores por tokens a partir da versão nova.
 - Regex usada na renderização fica em constante de módulo (regra `useTopLevelRegex` do Biome),
   porque a renderização roda a cada tecla no editor.
+- Todo arquivo carregado em tempo de execução precisa casar com o `globPatterns` do Workbox em
+  `vite.config.ts`, senão o app quebra offline.
+- Sem `skipWaiting` nem `clientsClaim` no service worker: a versão nova assume só na próxima
+  abertura. Forçar a troca deixaria a janela aberta com JavaScript antigo pedindo chunks do Mermaid
+  já apagados do cache.
+- Se o `public/favicon.svg` mudar, rode `pnpm icons` e versione os PNGs.

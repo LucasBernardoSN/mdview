@@ -54,3 +54,14 @@ export function setTheme(
 export function isDark(scheme: ColorScheme, systemDark: boolean): boolean {
   return scheme === 'dark' || (scheme === 'system' && systemDark);
 }
+
+/**
+ * Atualiza a `meta[name="theme-color"]` com o fundo do `body`, que acompanha o modo e a paleta.
+ * O `body` não tem transição de fundo, então o valor calculado já é o final. A cor sai do
+ * `theme.css`, sem valor duplicado aqui.
+ */
+export function syncThemeColor(): void {
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', getComputedStyle(document.body).backgroundColor);
+}

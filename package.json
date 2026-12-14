@@ -16,6 +16,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
+    "icons": "pwa-assets-generator",
     "test": "vitest run",
     "test:e2e": "vite build && node test/e2e/app.test.ts",
     "lint": "biome check",
@@ -32,9 +33,11 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
+    "@vite-pwa/assets-generator": "2.0.0",
     "jsdom": "31.3.0",
     "typescript": "7.0.2",
     "vite": "8.4.2",
+    "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"
   }
 }

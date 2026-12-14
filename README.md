@@ -3,7 +3,7 @@
 Visualizador de markdown para trechos colados. Copie a resposta de uma IA, abra o MDView e veja o
 texto formatado: tabelas, código com destaque, fórmulas e diagramas.
 
-> Em desenvolvimento. A instalação como app e o endereço publicado entram na próxima versão.
+> Em desenvolvimento. O endereço publicado entra na próxima versão.
 
 ## O que renderiza
 
@@ -26,6 +26,19 @@ texto formatado: tabelas, código com destaque, fórmulas e diagramas.
 | Imprimir ou salvar PDF | Botão **PDF** ou Ctrl+P |
 | Trocar o modo ou a paleta | Botão **Tema**. A escolha fica salva para a próxima abertura |
 
+## Instalação e uso offline
+
+O MDView é uma PWA. No Chrome, instale pelo ícone de instalação na barra de endereço ou pelo menu
+do navegador.
+
+- Depois da primeira abertura, o app funciona sem rede: o código, as fontes e o Mermaid ficam no
+  cache do navegador.
+- O app instalado abre com o texto copiado. O Chrome pede permissão para ler a área de
+  transferência na primeira abertura do app instalado. Na aba do navegador, a abertura só lê o
+  texto se a permissão já tiver sido dada, por exemplo pelo botão **Colar**.
+- Uma versão nova é baixada em segundo plano e vale na próxima abertura, depois de fechar todas as
+  janelas do app.
+
 ## Privacidade
 
 O trecho é processado no navegador e não vai para nenhum servidor. A política de segurança da
@@ -40,6 +53,9 @@ pnpm install
 pnpm dev
 pnpm check
 ```
+
+Os ícones da PWA ficam versionados em `public/`. Depois de alterar `public/favicon.svg`, gere-os de
+novo com `pnpm icons`.
 
 ## Licença
 

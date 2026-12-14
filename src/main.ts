@@ -10,6 +10,7 @@ import {
   isDark,
   type Palette,
   setTheme,
+  syncThemeColor,
 } from './ui/theme';
 import { createToast } from './ui/toast';
 
@@ -153,12 +154,14 @@ themeMenu.addEventListener('change', (event) => {
     theme.palette = input.value as Palette;
   }
   setTheme(theme);
+  syncThemeColor();
   redrawDiagrams();
 });
 
 // O Mermaid escolhe as cores na renderização: a troca de tema do sistema pede outro desenho.
 darkScheme.addEventListener('change', () => {
   if (currentTheme().scheme === 'system') {
+    syncThemeColor();
     redrawDiagrams();
   }
 });
@@ -239,19 +242,59 @@ document.addEventListener('keydown', (event) => {
 // ---------------------------------------------------------------------------
 
 /**
- * O index.html já nasce com o editor aberto. Com trecho, a abertura passa para a leitura. Sem
- * trecho, só põe o foco no editor.
+ * Lê a área de transferência na abertura, quando o navegador permite sem perguntar. No Firefox e no
+ * Safari a consulta de permissão falha e o resultado é vazio. Com a permissão ainda não decidida,
+ * só o app instalado (standalone) tenta ler, e o Chrome pergunta nesse momento. Na aba do
+ * navegador a leitura exige a permissão já concedida, por exemplo pelo botão Colar.
  */
-function start(text: string): void {
-  syncThemeMenu();
-  fillEditor(text);
-  if (text.trim()) {
-    setEditing(false);
-    show(text);
-    return;
+async function clipboardOnOpen(): Promise<string> {
+  try {
+    const { state } = await navigator.permissions.query({
+      name: 'clipboard-read' as PermissionName,
+    });
+    if (state === 'denied') {
+      return '';
+    }
+    if (
+      state === 'prompt' &&
+      !matchMedia('(display-mode: standalone)').matches
+    ) {
+      return '';
+    }
+    return await navigator.clipboard.readText();
+  } catch {
+    return '';
   }
-  document.title = documentTitle('');
-  setEditing(true);
 }
 
-start('');
+/**
+ * O index.html nasce com o editor aberto e escondido (`starting`). A abertura lê a área de
+ * transferência: com trecho, passa para a leitura, sem trecho, fica no editor com foco. A classe
+ * `starting` sai em todos os caminhos. Se o usuário digitar no editor enquanto a leitura está
+ * pendente, o texto lido é descartado.
+ */
+async function start(): Promise<void> {
+  syncThemeMenu();
+  syncThemeColor();
+  try {
+    const text = await clipboardOnOpen();
+    if (text.trim() && !source.value) {
+      fillEditor(text);
+      setEditing(false);
+      show(text);
+      return;
+    }
+    if (!source.value) {
+      document.title = documentTitle('');
+    }
+    // Um elemento com `visibility: hidden` não recebe foco: a classe sai antes.
+    layout.classList.remove('starting');
+    setEditing(true);
+  } finally {
+    layout.classList.remove('starting');
+  }
+}
+
+start().catch((error: unknown) =>
+  console.error('Falha ao abrir o aplicativo', error),
+);

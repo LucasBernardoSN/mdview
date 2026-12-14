@@ -2,3 +2,9 @@ saveExact: true
 
 # Recusa versão nova de um pacote publicada com garantia de origem menor que a anterior.
 trustPolicy: no-downgrade
+
+# Exceção para uma versão exata: o workbox-build 7.4 (dependência do vite-plugin-pwa) depende dela.
+# Ela saiu sem proveniência, mas o código de execução (index.js e loader.ejs) é idêntico ao da
+# 2.5.0, que tem proveniência, e o pacote roda só no build. Versão nova volta a passar pela checagem.
+trustPolicyExclude:
+  - '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1'
