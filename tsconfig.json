@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  /**
+   * Só o que não é padrão no TypeScript (a partir do 6). `strict`, `noUncheckedSideEffectImports`,
+   * `esModuleInterop` e `forceConsistentCasingInFileNames` já vêm ligados.
+   */
+  "compilerOptions": {
+    // <-- Type Checking -->
+
+    /**
+     * Exige break, return ou throw ao fim de cada case.
+     */
+    "noFallthroughCasesInSwitch": true,
+
+    /**
+     * Reporta variáveis locais e parâmetros não utilizados. O prefixo `_` isenta parâmetros.
+     */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    /**
+     * Exige o modificador `override` ao sobrescrever um método da classe base.
+     */
+    "noImplicitOverride": true,
+
+    /**
+     * Adiciona `undefined` ao tipo de todo acesso por índice (`arr[0]`, `obj[key]`).
+     */
+    "noUncheckedIndexedAccess": true,
+
+    // <-- Modules -->
+
+    /**
+     * Resolução de módulos dos bundlers: aceita import sem extensão e o campo `exports`.
+     */
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
+    /**
+     * Tipos de ambiente carregados. A partir do TypeScript 6, o padrão é nenhum: os do Vite cobrem
+     * `import.meta.env` e os imports de CSS. O teste e2e referencia os do Node no próprio arquivo.
+     */
+    "types": ["vite/client"],
+
+    // <-- Emit -->
+
+    /**
+     * Não emite arquivos: o tsc só confere tipos, o Vite compila.
+     */
+    "noEmit": true,
+
+    /**
+     * Exige `import type` para tipos e proíbe sintaxe que não se apaga só removendo os tipos.
+     * O Node executa o teste e2e em TypeScript removendo os tipos, sem compilar.
+     */
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+
+    // <-- Language and Environment -->
+
+    /**
+     * APIs do ES2024 e do navegador.
+     */
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM"],
+
+    // <-- Completeness -->
+
+    /**
+     * Pula a checagem dos arquivos `.d.ts` de dependências.
+     */
+    "skipLibCheck": true
+  },
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
+}

@@ -1,0 +1,376 @@
+/*
+ * Estilo da janela. As cores vêm dos tokens da paleta (theme.css), e a tipografia do conteúdo,
+ * do markdown.css.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--page-bg);
+  color: var(--fg);
+  font-family:
+    system-ui, -apple-system, "Segoe UI", "Noto Sans", Helvetica, Arial,
+    sans-serif;
+}
+
+/* Barra superior */
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  height: 48px;
+  padding: 0 12px 0 16px;
+  background: var(--toolbar-bg);
+  backdrop-filter: saturate(180%) blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/*
+ * Ações da barra sem borda, como a variante invisible do Primer. Tamanho do Button medium do
+ * Primer e do size 2 do Radix Themes: texto de 14 px e altura de 32 px.
+ */
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--btn-hover);
+}
+
+/* Botão de alternar (Editar) ligado, como o Radix Toggle e o Button com aria-pressed do Primer */
+button[aria-pressed="true"] {
+  color: var(--btn-pressed-fg);
+  background: var(--btn-pressed-bg);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.icon.caret {
+  margin-left: -4px;
+  color: var(--muted);
+}
+
+/*
+ * Tela estreita: os botões ficam só com o ícone, como o IconButton do Primer. O rótulo continua no
+ * DOM, escondido só na tela, e segue como nome acessível do botão. A dica (title) mostra o nome.
+ */
+@media (max-width: 600px) {
+  .toolbar {
+    gap: 8px;
+    padding: 0 8px 0 12px;
+  }
+  .actions button {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+  .actions .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .actions .caret {
+    display: none;
+  }
+}
+
+/* Área principal: leitura em coluna única, edição em duas colunas */
+
+.layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+}
+
+#source {
+  display: none;
+}
+
+.preview-scroll {
+  overflow: auto;
+  min-height: 0;
+}
+
+.markdown-body {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 40px 48px 96px;
+  background: transparent;
+}
+
+.markdown-body:empty::before {
+  content: "Nada para mostrar. Cole um trecho com Ctrl+V ou abra o editor.";
+  color: var(--muted);
+}
+
+.layout.editing {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.layout.editing #source {
+  display: block;
+  min-height: 0;
+  padding: 24px;
+  color: var(--fg);
+  background: var(--editor-bg);
+  border: 0;
+  border-right: 1px solid var(--border);
+  outline: none;
+  resize: none;
+  font:
+    13.5px / 1.6 ui-monospace,
+    "JetBrains Mono",
+    "Cascadia Code",
+    "Fira Code",
+    "DejaVu Sans Mono",
+    monospace;
+  tab-size: 4;
+}
+
+.layout.editing .markdown-body {
+  padding: 24px 32px 96px;
+}
+
+@media (max-width: 760px) {
+  .markdown-body {
+    padding: 24px 20px 64px;
+  }
+  .layout.editing {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40% minmax(0, 1fr);
+  }
+  .layout.editing #source {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* Fórmulas */
+
+.markdown-body .math-display {
+  display: block;
+}
+
+.markdown-body .katex-display {
+  margin: 0 0 16px;
+  padding: 4px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.markdown-body .math-error {
+  color: var(--danger);
+  font-family: ui-monospace, monospace;
+}
+
+/* Diagramas Mermaid */
+
+.markdown-body pre.mermaid {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.markdown-body .mermaid-diagram {
+  margin: 0 0 16px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.markdown-body .mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-body .mermaid-error {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+}
+
+.markdown-body .mermaid-error p {
+  margin: 0 0 8px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.markdown-body .mermaid-error pre {
+  margin: 0;
+}
+
+/*
+ * Menu do botão Tema, ancorado no botão pelo anchor positioning do CSS. O visual segue o
+ * ActionMenu do Primer: painel com borda e sombra, grupos com título.
+ */
+
+#btn-theme {
+  anchor-name: --theme-button;
+}
+
+.menu {
+  position-anchor: --theme-button;
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block;
+  inset: auto;
+  min-width: 180px;
+  margin: 4px 0;
+  padding: 6px;
+  color: var(--fg);
+  background: var(--menu-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.12),
+    0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+.menu fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.menu fieldset + fieldset {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.menu legend {
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.menu label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu label:hover {
+  background: var(--btn-hover);
+}
+
+.menu input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Aviso temporário */
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--page-bg);
+  background: var(--fg);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+
+.toast.show {
+  opacity: 0.92;
+  transform: translate(-50%, 0);
+}
+
+/* Impressão e PDF: só o conteúdo, no modo claro da paleta (theme.css) */
+
+@media print {
+  /* O editor aberto entra no seletor: `.layout.editing #source` tem especificidade maior */
+  .toolbar,
+  .menu,
+  .toast,
+  #source,
+  .layout.editing #source {
+    display: none;
+  }
+  html,
+  body {
+    height: auto;
+  }
+  body {
+    display: block;
+  }
+  .layout,
+  .layout.editing {
+    display: block;
+  }
+  .preview-scroll {
+    overflow: visible;
+  }
+  .markdown-body,
+  .layout.editing .markdown-body {
+    max-width: none;
+    padding: 0;
+  }
+  pre,
+  table,
+  .katex-display,
+  .mermaid-diagram {
+    break-inside: avoid;
+  }
+}

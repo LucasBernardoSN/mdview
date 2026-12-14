@@ -1,0 +1,4 @@
+saveExact: true
+
+# Recusa versão nova de um pacote publicada com garantia de origem menor que a anterior.
+trustPolicy: no-downgrade

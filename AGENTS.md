@@ -1,0 +1,51 @@
+# MDView
+
+Visualizador de markdown para trechos colados, em geral saída de IA. O nome exibido é MDView, e o
+repositório e o pacote se chamam `mdview`. É um app web estático, instalável como PWA e publicado
+no GitHub Pages. Tudo roda no navegador: o trecho nunca sai da máquina.
+
+## Comandos
+
+| Comando | Função |
+|---|---|
+| `pnpm dev` | Servidor de desenvolvimento |
+| `pnpm build` | Build em `dist/` |
+| `pnpm test` | Testes unitários (Vitest com jsdom) |
+| `pnpm test:e2e` | Build e teste de ponta a ponta no Chrome headless |
+| `pnpm check` | Biome, `tsc`, testes unitários e e2e |
+
+Antes de concluir uma mudança: `pnpm check` sem erros nem avisos.
+
+## Organização
+
+- `src/markdown/`: conversão do markdown. `render.ts` é puro (texto → HTML sanitizado).
+  `enhance.ts` e `mermaid.ts` completam o HTML depois que ele entra no DOM.
+- `src/ui/`: aviso temporário, cópia formatada e tema (`theme.ts`).
+- `src/styles/`: `theme.css` define o modo e os tokens das paletas MDView e GitHub, sobre as
+  escalas de `radix.css`. `markdown.css` (derivado do github-markdown-css) e `code.css` (destaque
+  do highlight.js) só usam esses tokens.
+- `public/theme-boot.js`: aplica o tema salvo antes da primeira pintura.
+- `src/main.ts`: estado do editor e eventos.
+- `test/unit/`: Vitest. `test/e2e/`: teste via DevTools Protocol, sem dependências. O cabeçalho
+  do arquivo explica as particularidades do Chrome headless.
+
+## Regras
+
+- Gerenciador de pacotes: pnpm.
+- Nenhuma requisição de rede em tempo de execução: nada de CDN, fonte externa ou analytics. A CSP
+  em `index.html` bloqueia scripts e conexões de outras origens. Não afrouxe `script-src` nem
+  `connect-src`.
+- Todo HTML vindo do markdown passa pelo DOMPurify antes de entrar no DOM. KaTeX e Mermaid
+  renderizam depois da sanitização, a partir dos marcadores `data-tex` e `pre.mermaid`.
+- O Mermaid entra só por import dinâmico (`mermaid.ts`). Um import estático o colocaria no arquivo
+  de entrada.
+- Cor nova entra como token nas duas paletas de `theme.css`, com `light-dark()`, e não como valor
+  fixo em outro arquivo. O modo vem do `color-scheme` da raiz: a impressão força o claro só por
+  ele. O Mermaid não lê variáveis CSS: as cores dos diagramas na paleta MDView ficam em
+  `src/markdown/mermaid-theme.ts`, com os mesmos valores de `radix.css`.
+- Código, ícone ou cor copiados de terceiros levam uma linha de crédito com a origem e a licença,
+  como os ícones do Lucide no `index.html` e as escalas do `radix.css`.
+- `src/styles/markdown.css` fica fora do Biome para continuar comparável com o original. Ao
+  atualizar o github-markdown-css, refaça a troca de cores por tokens a partir da versão nova.
+- Regex usada na renderização fica em constante de módulo (regra `useTopLevelRegex` do Biome),
+  porque a renderização roda a cada tecla no editor.

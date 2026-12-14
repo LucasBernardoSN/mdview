@@ -1,0 +1,40 @@
+{
+  "name": "mdview",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visualizador de markdown para trechos colados, instalável como app web.",
+  "license": "MIT",
+  "author": "Lucas Bernardo",
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24.0.0",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "test:e2e": "vite build && node test/e2e/app.test.ts",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "check": "biome ci . && tsc && vitest run && pnpm test:e2e"
+  },
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "highlight.js": "11.12.0",
+    "katex": "0.19.1",
+    "marked": "18.4.1",
+    "mermaid": "12.4.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "26.6.12",
+    "jsdom": "31.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

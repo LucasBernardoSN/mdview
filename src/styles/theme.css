@@ -1,0 +1,120 @@
+/*
+ * Tema do app: o modo (claro ou escuro) e a paleta (MDView ou GitHub).
+ *
+ * O modo é o `color-scheme` da raiz. Sem escolha, ou com `data-scheme="system"`, ele segue o
+ * sistema. Toda cor passa por `light-dark()`, que lê esse `color-scheme`: por isso o modo não
+ * duplica regra nenhuma, e a impressão sai clara só trocando o `color-scheme`.
+ *
+ * A paleta é o conjunto de tokens abaixo. A MDView, padrão, usa as escalas do Radix (radix.css).
+ * A GitHub repete os valores do github-markdown-css e do tema GitHub do highlight.js. O
+ * `public/theme-boot.js` aplica a escolha salva antes da primeira pintura.
+ */
+
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}
+
+@media print {
+  :root,
+  :root[data-scheme] {
+    color-scheme: light;
+  }
+}
+
+/* Paleta MDView: slate como cinza e blue como destaque */
+:root {
+  /* Janela */
+  --page-bg: light-dark(#ffffff, var(--slate-1));
+  --editor-bg: var(--slate-2);
+  --toolbar-bg: color-mix(in srgb, var(--page-bg) 86%, transparent);
+  --menu-bg: light-dark(#ffffff, var(--slate-2));
+  --border: var(--slate-6);
+  --fg: var(--slate-12);
+  --muted: var(--slate-11);
+  --btn-hover: var(--slate-a3);
+  --btn-pressed-bg: var(--blue-3);
+  --btn-pressed-fg: var(--blue-11);
+  --accent: var(--blue-9);
+  --danger: var(--red-11);
+
+  /* Conteúdo (markdown.css) */
+  --md-fg: var(--slate-12);
+  --md-fg-muted: var(--slate-11);
+  --md-danger: var(--red-11);
+  --md-link: var(--blue-11);
+  --md-focus: var(--blue-9);
+  --md-bg: var(--page-bg);
+  --md-bg-muted: var(--slate-2);
+  --md-code-bg: var(--slate-a3);
+  --md-mark-bg: var(--amber-3);
+  --md-border: var(--slate-6);
+  --md-border-muted: var(--slate-5);
+
+  /* Código (code.css) */
+  --code-fg: var(--slate-12);
+  --code-keyword: var(--crimson-11);
+  --code-entity: var(--violet-11);
+  --code-constant: var(--blue-11);
+  --code-string: var(--green-11);
+  --code-variable: var(--orange-11);
+  --code-comment: var(--slate-11);
+  --code-tag: var(--cyan-11);
+  --code-heading: var(--blue-11);
+  --code-list: var(--amber-11);
+  --code-inserted-fg: var(--green-11);
+  --code-inserted-bg: var(--green-3);
+  --code-deleted-fg: var(--red-11);
+  --code-deleted-bg: var(--red-3);
+}
+
+/* Paleta GitHub: os valores de github.com */
+:root[data-palette="github"] {
+  /* Janela */
+  --page-bg: light-dark(#ffffff, #0d1117);
+  --editor-bg: light-dark(#f6f8fa, #010409);
+  --menu-bg: light-dark(#ffffff, #151b23);
+  --border: light-dark(#d1d9e0, #3d444d);
+  --fg: light-dark(#1f2328, #f0f6fc);
+  --muted: light-dark(#59636e, #9198a1);
+  --btn-hover: light-dark(#eef1f4, #262c36);
+  --btn-pressed-bg: light-dark(#ddf4ff, #388bfd1a);
+  --btn-pressed-fg: light-dark(#0969da, #4493f8);
+  --accent: light-dark(#0969da, #4493f8);
+  --danger: light-dark(#d1242f, #f85149);
+
+  /* Conteúdo */
+  --md-fg: light-dark(#1f2328, #f0f6fc);
+  --md-fg-muted: light-dark(#59636e, #9198a1);
+  --md-danger: light-dark(#d1242f, #f85149);
+  --md-link: light-dark(#0969da, #4493f8);
+  --md-focus: light-dark(#0969da, #1f6feb);
+  --md-bg-muted: light-dark(#f6f8fa, #151b23);
+  --md-code-bg: light-dark(#818b981f, #656c7633);
+  --md-mark-bg: light-dark(#fff8c5, #bb800926);
+  --md-border: light-dark(#d1d9e0, #3d444d);
+  --md-border-muted: light-dark(#d1d9e0b3, #3d444db3);
+
+  /* Código */
+  --code-fg: light-dark(#24292e, #c9d1d9);
+  --code-keyword: light-dark(#d73a49, #ff7b72);
+  --code-entity: light-dark(#6f42c1, #d2a8ff);
+  --code-constant: light-dark(#005cc5, #79c0ff);
+  --code-string: light-dark(#032f62, #a5d6ff);
+  --code-variable: light-dark(#e36209, #ffa657);
+  --code-comment: light-dark(#6a737d, #8b949e);
+  --code-tag: light-dark(#22863a, #7ee787);
+  --code-heading: light-dark(#005cc5, #1f6feb);
+  --code-list: light-dark(#735c0f, #f2cc60);
+  --code-inserted-fg: light-dark(#22863a, #aff5b4);
+  --code-inserted-bg: light-dark(#f0fff4, #033a16);
+  --code-deleted-fg: light-dark(#b31d28, #ffdcd7);
+  --code-deleted-bg: light-dark(#ffeef0, #67060c);
+}

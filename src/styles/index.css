@@ -1,0 +1,11 @@
+/*
+ * Entrada dos estilos, ligada por <link> no <head> do index.html. Assim o CSS carrega antes da
+ * primeira pintura também no servidor de desenvolvimento, onde um import no main.ts só aplicaria
+ * os estilos depois que o script rodasse.
+ */
+@import "./vendor.css";
+@import "./radix.css";
+@import "./theme.css";
+@import "./markdown.css";
+@import "./code.css";
+@import "./app.css";

@@ -1,0 +1,80 @@
+{
+  // Schema do Biome para validação e autocomplete no editor
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+
+  // Usa o .gitignore para pular node_modules, dist e saídas de teste
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**/*.ts",
+      "**/*.mjs",
+      "**/*.js",
+      "**/*.css",
+      "**/*.json",
+      "**/*.jsonc",
+      "!!**/*.min.*"
+    ]
+  },
+
+  // Só o que difere do padrão do Biome
+  "formatter": {
+    "attributePosition": "multiline", // default: auto
+    "indentStyle": "space" // default: tab
+  },
+
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single" // default: double
+    }
+  },
+
+  "linter": {
+    "rules": {
+      "correctness": {
+        // Também confere nomes usados só em tipos
+        "noUndeclaredVariables": {
+          "level": "error",
+          "options": { "checkTypes": true }
+        },
+        "noUnusedImports": "warn",
+        "noUnusedVariables": "warn"
+      },
+      "performance": {
+        // Regex criada a cada chamada custa compilação: as do markdown rodam a cada tecla
+        "useTopLevelRegex": "error"
+      },
+      "style": {
+        "useConsistentTypeDefinitions": {
+          "level": "warn",
+          "options": { "style": "type" }
+        },
+        "useConsistentArrayType": {
+          "level": "warn",
+          "options": { "syntax": "shorthand" }
+        },
+        "useBlockStatements": "info"
+      },
+      "suspicious": {
+        "noConsole": {
+          "level": "warn",
+          "options": { "allow": ["error", "warn", "info"] }
+        }
+      }
+    }
+  },
+
+  "overrides": [
+    {
+      // Derivado do github-markdown-css: mantém a forma do original para comparar com versões novas
+      "includes": ["src/styles/markdown.css"],
+      "formatter": { "enabled": false },
+      "linter": { "enabled": false }
+    }
+  ]
+}
