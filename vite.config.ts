@@ -1,5 +1,41 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// Entradas `url(...) format(...)` de .woff e .ttf numa lista `src:` de @font-face, já minificada.
+const LEGACY_FONT_SRC =
+  /,url\([^)]*\.(?:woff|ttf)\)\s*format\("(?:woff|truetype)"\)/g;
+const LEGACY_FONT_FILE = /\.(?:woff|ttf)$/;
+const LEGACY_FONT_REF = /\.(?:woff|ttf)\)/;
+
+/**
+ * Publica só as fontes .woff2 do KaTeX. Os navegadores com suporte a PWA leem woff2, então as
+ * versões .woff e .ttf nunca seriam baixadas. O plugin tira essas entradas das @font-face do CSS
+ * gerado, apaga os arquivos do bundle e faz o build falhar se alguma referência sobrar. O CSS
+ * oficial do KaTeX continua intacto em `node_modules`.
+ */
+function katexWoff2Only(): Plugin {
+  return {
+    name: 'mdview:katex-woff2-only',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const file of Object.values(bundle)) {
+        if (file.type === 'asset' && file.fileName.endsWith('.css')) {
+          file.source = String(file.source).replace(LEGACY_FONT_SRC, '');
+          if (LEGACY_FONT_REF.test(file.source)) {
+            this.error(
+              `${file.fileName} ainda referencia uma fonte .woff ou .ttf.`,
+            );
+          }
+        }
+      }
+      for (const fileName of Object.keys(bundle)) {
+        if (LEGACY_FONT_FILE.test(fileName)) {
+          delete bundle[fileName];
+        }
+      }
+    },
+  };
+}
 
 export default defineConfig({
   // Caminhos relativos: o mesmo build serve num subcaminho do GitHub Pages e no preview local.
@@ -13,6 +49,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1600,
   },
   plugins: [
+    katexWoff2Only(),
     VitePWA({
       /*
        * 'prompt' sem interface de atualização: o service worker novo baixa e fica em espera até
@@ -64,8 +101,6 @@ export default defineConfig({
       workbox: {
         // Todo arquivo carregado em tempo de execução precisa casar com este padrão, senão falha offline.
         globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
-        // As .woff2 bastam nos navegadores com suporte a PWA: .ttf e .woff só pesariam no cache.
-        globIgnores: ['**/*.ttf', '**/*.woff'],
         // O limite padrão de 2 MiB por arquivo fica: o elk do Mermaid tem 1,5 MB e o build deve
         // falhar se algum arquivo passar disso.
       },
