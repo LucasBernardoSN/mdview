@@ -43,6 +43,9 @@
   --btn-pressed-bg: var(--blue-3);
   --btn-pressed-fg: var(--blue-11);
   --accent: var(--blue-9);
+  --btn-primary-bg: var(--blue-9);
+  --btn-primary-hover: var(--blue-10);
+  --btn-primary-fg: #ffffff;
   --danger: var(--red-11);
 
   /* Conteúdo (markdown.css) */
@@ -88,6 +91,10 @@
   --btn-pressed-bg: light-dark(#ddf4ff, #388bfd1a);
   --btn-pressed-fg: light-dark(#0969da, #4493f8);
   --accent: light-dark(#0969da, #4493f8);
+  /* Button primary do Primer */
+  --btn-primary-bg: light-dark(#1f883d, #238636);
+  --btn-primary-hover: light-dark(#1c8139, #29903b);
+  --btn-primary-fg: #ffffff;
   --danger: light-dark(#d1242f, #f85149);
 
   /* Conteúdo */

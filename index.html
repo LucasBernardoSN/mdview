@@ -30,6 +30,8 @@
     <button type="button" id="btn-copy" title="Copiar com formatação, para colar em e-mail ou documento"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span class="label">Copiar</span></button>
     <button type="button" id="btn-print" title="Imprimir ou salvar como PDF (Ctrl+P)"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg><span class="label">PDF</span></button>
     <button type="button" id="btn-theme" popovertarget="theme-menu" title="Modo claro ou escuro e paleta de cores"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></svg><span class="label">Tema</span><svg class="icon caret" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    <!-- Só no Android e no iOS, enquanto o app pode ser instalado (src/ui/install.ts) -->
+    <button type="button" id="btn-install" hidden title="Instalar o MDView na tela inicial"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg><span class="label">Instalar</span></button>
   </div>
 </header>
 <!--
@@ -55,6 +57,24 @@
     <label><input type="radio" name="palette" value="mdview">MDView</label>
     <label><input type="radio" name="palette" value="github">GitHub</label>
   </fieldset>
+</div>
+<!--
+  Convite de instalação no celular (src/ui/install.ts). Cada filho com data-platform aparece só no
+  Android ou só no iOS. Não rouba o foco: quem está colando um trecho segue no que fazia.
+  Ícone de compartilhar: Lucide (ISC).
+-->
+<aside class="install-banner" id="install-banner" aria-label="Instalar o MDView" hidden>
+  <img class="install-logo" src="./favicon.svg" alt="" width="32" height="32">
+  <p class="install-message" data-platform="android">Instale o MDView para abrir direto da tela inicial e usar sem internet.</p>
+  <p class="install-message" data-platform="ios">Para instalar, abra o menu Compartilhar <svg class="icon share" aria-label="Compartilhar" role="img" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg> e toque em Adicionar à Tela de Início.</p>
+  <div class="install-actions">
+    <button type="button" id="install-dismiss"><span data-platform="android">Agora não</span><span data-platform="ios">Entendi</span></button>
+    <button type="button" id="install-accept" class="primary" data-platform="android">Instalar</button>
+  </div>
+</aside>
+<!-- Instrução do botão Instalar no iOS, onde não há diálogo de instalação -->
+<div class="menu install-hint" id="install-hint" popover>
+  <p class="install-message">Para instalar, abra o menu Compartilhar <svg class="icon share" aria-label="Compartilhar" role="img" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></svg> e toque em Adicionar à Tela de Início.</p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="./src/main.ts"></script>

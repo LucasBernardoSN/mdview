@@ -4,6 +4,7 @@ import { mermaidTheme } from './markdown/mermaid-theme';
 import { renderMarkdown } from './markdown/render';
 import { documentTitle } from './markdown/title';
 import { copyFormatted } from './ui/copy';
+import { setupInstall } from './ui/install';
 import {
   type ColorScheme,
   currentTheme,
@@ -294,6 +295,14 @@ async function start(): Promise<void> {
     layout.classList.remove('starting');
   }
 }
+
+setupInstall({
+  banner: byId('install-banner'),
+  accept: byId<HTMLButtonElement>('install-accept'),
+  dismiss: byId<HTMLButtonElement>('install-dismiss'),
+  button: byId<HTMLButtonElement>('btn-install'),
+  hint: byId('install-hint'),
+});
 
 start().catch((error: unknown) =>
   console.error('Falha ao abrir o aplicativo', error),

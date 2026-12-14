@@ -3,9 +3,9 @@
  * Teste de ponta a ponta do build no Chrome headless, via DevTools Protocol e sem dependências.
  *
  * Sobe o `vite preview`, cola o trecho de `sample.md` e confere renderização, edição, colagem,
- * cópia formatada, tema, impressão, tela estreita e violações da CSP. Confere também a PWA:
- * instalabilidade, manifesto, pré-cache do service worker, abertura com a área de transferência,
- * `theme-color`, atualização silenciosa e uso offline. Os prints ficam em `test/e2e/.output/`.
+ * cópia formatada, tema, impressão, tela estreita, convite de instalação no celular e violações da
+ * CSP. Confere também a PWA: instalabilidade, manifesto, pré-cache do service worker, abertura com
+ * a área de transferência, `theme-color`, atualização silenciosa e uso offline. Os prints ficam em `test/e2e/.output/`.
  *
  * Particularidades do headless:
  * - As flags de tema escuro da linha de comando não têm efeito: o tema é emulado pelo CDP.
@@ -20,6 +20,8 @@
  *   sem servidor, o erro de rede é esperado e não vem do app.
  * - A atualização silenciosa acrescenta uma linha ao `dist/sw.js` e a restaura no fim (inclusive
  *   em caso de falha). O cenário offline encerra o `vite preview`, e por isso vem por último.
+ * - O convite de instalação usa um `beforeinstallprompt` falso: o headless não abre o diálogo
+ *   nativo. O Android e o iPhone são emulados pelo `Emulation.setUserAgentOverride`.
  * - Os quadros da abertura são registrados por `Page.addScriptToEvaluateOnNewDocument` em
  *   `window.__frames`: cada item diz se o editor estava visível naquele quadro.
  */
@@ -324,6 +326,36 @@ const isEditing = () =>
     `document.getElementById('layout').classList.contains('editing')`,
   );
 
+/**
+ * Dispara um `beforeinstallprompt` falso, com `prompt()` registrado em `window.__prompted`. O
+ * headless não abre o diálogo nativo de instalação.
+ */
+const fireInstallPrompt = () =>
+  evaluate<boolean>(`(() => {
+    window.__prompted = 0;
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    event.prompt = async () => { window.__prompted += 1; };
+    event.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  })()`);
+
+const installState = () =>
+  evaluate<Record<string, unknown>>(`(() => {
+    const banner = document.getElementById('install-banner');
+    const visible = (element) => element.checkVisibility();
+    return {
+      banner: visible(banner),
+      button: visible(document.getElementById('btn-install')),
+      text: [...banner.querySelectorAll('p, button')].filter(visible).map((element) => element.innerText.trim().slice(0, 20)),
+    };
+  })()`);
+
+const ANDROID_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const IPHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+
 // ---------------------------------------------------------------------------
 // Cenários
 // ---------------------------------------------------------------------------
@@ -379,6 +411,12 @@ try {
     'theme-color segue o fundo do tema escuro',
     await themeColorMeta(),
     'rgb(17, 17, 19)',
+  );
+
+  checkEqual(
+    'desktop mantém o aviso de instalação do Chrome',
+    { prevented: await fireInstallPrompt(), ...(await installState()) },
+    { prevented: false, banner: false, button: false, text: [] },
   );
 
   // 1b. Instalável: manifesto válido e service worker registrado
@@ -706,6 +744,133 @@ try {
       Buffer.from(String(data), 'base64'),
     );
   }
+  await viewport(1000);
+
+  // 13b. Convite de instalação no celular (Android e iOS emulados pelo user agent)
+  const { userAgent: desktopUa } = (await send('Browser.getVersion')) as {
+    userAgent: string;
+  };
+  await send('Emulation.setUserAgentOverride', {
+    userAgent: ANDROID_UA,
+    platform: 'Linux armv8l',
+    userAgentMetadata: {
+      brands: [{ brand: 'Chromium', version: '131' }],
+      fullVersion: '131.0.0.0',
+      platform: 'Android',
+      platformVersion: '14',
+      architecture: '',
+      model: 'Pixel 8',
+      mobile: true,
+    },
+  });
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 360,
+    height: 700,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await evaluate(`localStorage.removeItem('mdview:install-dismissed')`);
+  await open();
+  checkEqual(
+    'Android mostra o convite no lugar da mini-infobar',
+    { prevented: await fireInstallPrompt(), ...(await installState()) },
+    {
+      prevented: true,
+      banner: true,
+      button: true,
+      text: ['Instale o MDView par', 'Agora não', 'Instalar'],
+    },
+  );
+  checkEqual(
+    'aviso temporário sobe acima do convite',
+    await evaluate(`(() => {
+      const toast = document.getElementById('toast').getBoundingClientRect();
+      const banner = document.getElementById('install-banner').getBoundingClientRect();
+      return toast.bottom <= banner.top;
+    })()`),
+    true,
+  );
+  {
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(
+      join(OUTPUT, 'install-android.png'),
+      Buffer.from(String(data), 'base64'),
+    );
+  }
+  await click('#install-accept');
+  await sleep(200);
+  checkEqual(
+    'Instalar chama o diálogo nativo e esconde o convite',
+    {
+      prompted: await evaluate('window.__prompted'),
+      ...(await installState()),
+    },
+    { prompted: 1, banner: false, button: false, text: [] },
+  );
+  await open();
+  await fireInstallPrompt();
+  await click('#install-dismiss');
+  await sleep(200);
+  await open();
+  await fireInstallPrompt();
+  checkEqual('"Agora não" deixa só o botão da barra', await installState(), {
+    banner: false,
+    button: true,
+    text: [],
+  });
+  await click('#btn-install');
+  await sleep(200);
+  checkEqual(
+    'botão da barra chama o diálogo nativo',
+    await evaluate('window.__prompted'),
+    1,
+  );
+  await evaluate(`window.dispatchEvent(new Event('appinstalled'))`);
+  checkEqual('appinstalled esconde o convite', await installState(), {
+    banner: false,
+    button: false,
+    text: [],
+  });
+
+  await send('Emulation.setUserAgentOverride', {
+    userAgent: IPHONE_UA,
+    platform: 'iPhone',
+  });
+  await evaluate(`localStorage.removeItem('mdview:install-dismissed')`);
+  await open();
+  checkEqual('iPhone mostra a instrução já na abertura', await installState(), {
+    banner: true,
+    button: true,
+    text: ['Para instalar, abra ', 'Entendi'],
+  });
+  {
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(
+      join(OUTPUT, 'install-ios.png'),
+      Buffer.from(String(data), 'base64'),
+    );
+  }
+  await click('#install-dismiss');
+  await click('#btn-install');
+  await sleep(200);
+  checkEqual(
+    'botão da barra no iPhone abre a instrução',
+    {
+      hint: await evaluate(
+        `document.getElementById('install-hint').matches(':popover-open')`,
+      ),
+      ...(await installState()),
+    },
+    { hint: true, banner: false, button: true, text: [] },
+  );
+  {
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(
+      join(OUTPUT, 'install-ios-hint.png'),
+      Buffer.from(String(data), 'base64'),
+    );
+  }
+  await send('Emulation.setUserAgentOverride', { userAgent: desktopUa });
   await viewport(1000);
 
   // 14. Atualização silenciosa: a versão nova espera e só assume na próxima abertura
