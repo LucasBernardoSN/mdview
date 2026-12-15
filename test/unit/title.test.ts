@@ -14,6 +14,17 @@ describe('documentTitle', () => {
     );
   });
 
+  it('usa o nome do arquivo quando não há cabeçalho', () => {
+    expect(documentTitle('Primeira linha', 'notas_v2')).toBe(
+      'notas_v2 — MDView',
+    );
+    expect(documentTitle('', 'notas_v2')).toBe('notas_v2 — MDView');
+  });
+
+  it('prefere o cabeçalho ao nome do arquivo', () => {
+    expect(documentTitle('# Plano', 'notas')).toBe('Plano — MDView');
+  });
+
   it('limita o tamanho', () => {
     expect(documentTitle(`# ${'a'.repeat(100)}`)).toBe(
       `${'a'.repeat(60)} — MDView`,

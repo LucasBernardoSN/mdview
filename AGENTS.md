@@ -21,7 +21,8 @@ Antes de concluir uma mudança: `pnpm check` sem erros nem avisos.
 
 - `src/markdown/`: conversão do markdown. `render.ts` é puro (texto → HTML sanitizado).
   `enhance.ts` e `mermaid.ts` completam o HTML depois que ele entra no DOM.
-- `src/ui/`: aviso temporário, cópia formatada e tema (`theme.ts`).
+- `src/ui/`: aviso temporário, cópia formatada, abertura de arquivo (`file.ts`) e tema
+  (`theme.ts`).
 - `src/styles/`: `theme.css` define o modo e os tokens das paletas MDView e GitHub, sobre as
   escalas de `radix.css`. `markdown.css` (derivado do github-markdown-css) e `code.css` (destaque
   do highlight.js) só usam esses tokens.

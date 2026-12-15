@@ -21,6 +21,7 @@ Endereço: <https://lucasbernardosn.github.io/mdview/>
 | Ação | Como |
 |---|---|
 | Trocar o trecho | Botão **Colar** ou Ctrl+V fora do editor |
+| Abrir um arquivo `.md` ou `.markdown` | Botão **Abrir**, Ctrl+O ou arrastar o arquivo para a janela |
 | Abrir ou fechar o editor | Botão **Editar** ou tecla E. Esc fecha o editor |
 | Copiar com formatação | Botão **Copiar**, para colar em e-mail ou documento |
 | Imprimir ou salvar PDF | Botão **PDF** ou Ctrl+P |
@@ -36,12 +37,15 @@ do navegador.
 - O app instalado abre com o texto copiado. O Chrome pede permissão para ler a área de
   transferência na primeira abertura do app instalado. Na aba do navegador, a abertura só lê o
   texto se a permissão já tiver sido dada, por exemplo pelo botão **Colar**.
+- No Chrome e no Edge do computador, o app instalado aparece no "Abrir com" do sistema para
+  arquivos `.md` e `.markdown` e pode ser escolhido como programa padrão. Aberto assim, ele mostra
+  o arquivo e não lê a área de transferência. Na primeira vez, o navegador pede confirmação.
 - Uma versão nova é baixada em segundo plano e vale na próxima abertura, depois de fechar todas as
   janelas do app.
 
 ## Privacidade
 
-O trecho é processado no navegador e não vai para nenhum servidor. A política de segurança da
+O trecho e os arquivos abertos são processados no navegador e não vai para nenhum servidor. A política de segurança da
 página (CSP) bloqueia conexões com outras origens.
 
 ## Desenvolvimento

@@ -4,6 +4,13 @@ import { mermaidTheme } from './markdown/mermaid-theme';
 import { renderMarkdown } from './markdown/render';
 import { documentTitle } from './markdown/title';
 import { copyFormatted } from './ui/copy';
+import {
+  carriesFiles,
+  fileTitle,
+  isMarkdownFile,
+  launchedFile,
+  MARKDOWN_EXTENSIONS,
+} from './ui/file';
 import { setupInstall } from './ui/install';
 import {
   type ColorScheme,
@@ -31,6 +38,8 @@ const preview = byId('preview');
 const previewScroll = byId('preview-scroll');
 const editButton = byId<HTMLButtonElement>('btn-edit');
 const pasteButton = byId<HTMLButtonElement>('btn-paste');
+const openButton = byId<HTMLButtonElement>('btn-open');
+const fileInput = byId<HTMLInputElement>('file-input');
 const copyButton = byId<HTMLButtonElement>('btn-copy');
 const printButton = byId<HTMLButtonElement>('btn-print');
 const themeMenu = byId('theme-menu');
@@ -44,6 +53,8 @@ const darkScheme = matchMedia('(prefers-color-scheme: dark)');
 let renderSeq = 0;
 /** Durante a impressão os diagramas saem no modo claro, como o resto do conteúdo. */
 let printing = false;
+/** Nome do arquivo aberto, sem a extensão, para o título. Colar um trecho o descarta. */
+let fileName: string | undefined;
 
 /**
  * Desenha os diagramas no tema atual. Cada chamada invalida a anterior: o texto ou o tema podem
@@ -64,7 +75,7 @@ function drawDiagrams(): Promise<void> {
 async function render(text: string): Promise<void> {
   preview.innerHTML = renderMarkdown(text);
   enhance(preview);
-  document.title = documentTitle(text);
+  document.title = documentTitle(text, fileName);
   await drawDiagrams();
 }
 
@@ -93,7 +104,8 @@ function fillEditor(text: string): void {
   source.scrollTop = 0;
 }
 
-function setSource(text: string): void {
+function setSource(text: string, name?: string): void {
+  fileName = name;
   fillEditor(text);
   previewScroll.scrollTop = 0;
   show(text);
@@ -201,6 +213,59 @@ pasteButton.addEventListener('click', async () => {
   toast('Trecho colado');
 });
 
+fileInput.accept = MARKDOWN_EXTENSIONS.join(',');
+
+/** Troca o trecho pelo conteúdo do arquivo, lido no navegador. */
+async function openFile(file: File): Promise<void> {
+  if (!isMarkdownFile(file.name)) {
+    toast('Abra um arquivo .md ou .markdown');
+    return;
+  }
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    toast('Não foi possível ler o arquivo');
+    return;
+  }
+  setSource(text, fileTitle(file.name));
+  toast(`${file.name} aberto`);
+}
+
+function startOpen(file: File): void {
+  openFile(file).catch((error: unknown) =>
+    console.error('Falha ao abrir o arquivo', error),
+  );
+}
+
+openButton.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  const [file] = fileInput.files ?? [];
+  // Sem limpar, escolher o mesmo arquivo de novo não dispara `change`.
+  fileInput.value = '';
+  if (file) {
+    startOpen(file);
+  }
+});
+
+// Sem o `preventDefault`, soltar um arquivo na janela faz o navegador sair do app para exibi-lo.
+document.addEventListener('dragover', (event) => {
+  if (carriesFiles(event) && event.dataTransfer) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+  }
+});
+document.addEventListener('drop', (event) => {
+  if (!carriesFiles(event)) {
+    return;
+  }
+  event.preventDefault();
+  const [file] = event.dataTransfer?.files ?? [];
+  if (file) {
+    startOpen(file);
+  }
+});
+
 // Fora do editor, Ctrl+V troca o trecho exibido pelo conteúdo colado.
 document.addEventListener('paste', (event) => {
   if (event.target === source) {
@@ -227,6 +292,11 @@ document.addEventListener('keydown', (event) => {
   if (command && !event.altKey && !event.shiftKey && key === 'p') {
     event.preventDefault();
     startPrint();
+    return;
+  }
+  if (command && !event.altKey && !event.shiftKey && key === 'o') {
+    event.preventDefault();
+    fileInput.click();
     return;
   }
   // Nos campos do menu de tema a tecla E não alterna o editor.
@@ -269,16 +339,42 @@ async function clipboardOnOpen(): Promise<string> {
 }
 
 /**
- * O index.html nasce com o editor aberto e escondido (`starting`). A abertura lê a área de
- * transferência: com trecho, passa para a leitura, sem trecho, fica no editor com foco. A classe
- * `starting` sai em todos os caminhos. Se o usuário digitar no editor enquanto a leitura está
- * pendente, o texto lido é descartado.
+ * Texto da abertura: o arquivo recebido do "Abrir com" do sistema ou, sem arquivo, a área de
+ * transferência. Aberto por um arquivo, o app nem lê a área de transferência.
+ */
+async function textOnOpen(): Promise<{ text: string; name?: string }> {
+  const launch = launchedFile();
+  if (!launch) {
+    return { text: await clipboardOnOpen() };
+  }
+  const file = await launch;
+  if (!file) {
+    toast('O arquivo não chegou ao MDView');
+    return { text: '' };
+  }
+  const name = fileTitle(file.name);
+  try {
+    return { text: await file.text(), name };
+  } catch {
+    toast('Não foi possível ler o arquivo');
+    return { text: '', name };
+  }
+}
+
+/**
+ * O index.html nasce com o editor aberto e escondido (`starting`). A abertura lê o arquivo recebido
+ * do sistema ou a área de transferência: com trecho, passa para a leitura, sem trecho, fica no
+ * editor com foco. A classe `starting` sai em todos os caminhos. Se o usuário digitar no editor
+ * enquanto a leitura está pendente, o texto lido é descartado.
  */
 async function start(): Promise<void> {
   syncThemeMenu();
   syncThemeColor();
   try {
-    const text = await clipboardOnOpen();
+    const { text, name } = await textOnOpen();
+    if (!source.value) {
+      fileName = name;
+    }
     if (text.trim() && !source.value) {
       fillEditor(text);
       setEditing(false);
@@ -286,7 +382,7 @@ async function start(): Promise<void> {
       return;
     }
     if (!source.value) {
-      document.title = documentTitle('');
+      document.title = documentTitle('', fileName);
     }
     // Um elemento com `visibility: hidden` não recebe foco: a classe sai antes.
     layout.classList.remove('starting');

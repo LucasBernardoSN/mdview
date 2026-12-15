@@ -76,6 +76,15 @@ export default defineConfig({
         background_color: '#111113',
         // Cada abertura do app instalado ganha uma janela nova, que lê a área de transferência.
         launch_handler: { client_mode: 'navigate-new' },
+        // "Abrir com" do sistema no Chrome e no Edge do desktop. O parâmetro da URL avisa o main.ts
+        // que um arquivo vem pela launchQueue (LAUNCH_PARAM em src/ui/file.ts). Offline, o fallback
+        // de navegação do Workbox serve o index.html para essa URL.
+        file_handlers: [
+          {
+            action: './?arquivo',
+            accept: { 'text/markdown': ['.md', '.markdown'] },
+          },
+        ],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           {

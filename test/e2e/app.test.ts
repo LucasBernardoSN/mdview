@@ -3,7 +3,7 @@
  * Teste de ponta a ponta do build no Chrome headless, via DevTools Protocol e sem dependências.
  *
  * Sobe o `vite preview`, cola o trecho de `sample.md` e confere renderização, edição, colagem,
- * cópia formatada, tema, impressão, tela estreita, convite de instalação no celular e violações da
+ * cópia formatada, abertura de arquivo, tema, impressão, tela estreita, convite de instalação no celular e violações da
  * CSP. Confere também a PWA: instalabilidade, manifesto, pré-cache do service worker, abertura com
  * a área de transferência, `theme-color`, atualização silenciosa e uso offline. Os prints ficam em `test/e2e/.output/`.
  *
@@ -22,6 +22,9 @@
  *   em caso de falha). O cenário offline encerra o `vite preview`, e por isso vem por último.
  * - O convite de instalação usa um `beforeinstallprompt` falso: o headless não abre o diálogo
  *   nativo. O Android e o iPhone são emulados pelo `Emulation.setUserAgentOverride`.
+ * - O seletor de arquivo é interceptado (`Page.setInterceptFileChooserDialog`) e recebe o arquivo
+ *   pelo `DOM.setFileInputFiles`. O "Abrir com" do sistema não existe no headless: só a abertura
+ *   por `?arquivo` sem arquivo na `launchQueue` é conferida.
  * - Os quadros da abertura são registrados por `Page.addScriptToEvaluateOnNewDocument` em
  *   `window.__frames`: cada item diz se o editor estava visível naquele quadro.
  */
@@ -171,6 +174,8 @@ const socket = await (async () => {
 let nextId = 0;
 const pending = new Map<number, (message: CdpMessage) => void>();
 const browserErrors: string[] = [];
+/** Campo do último seletor de arquivo aberto, com a interceptação ligada. */
+let fileChooser: number | undefined;
 
 socket.addEventListener('message', ({ data }) => {
   const message: CdpMessage = JSON.parse(String(data));
@@ -179,6 +184,9 @@ socket.addEventListener('message', ({ data }) => {
     pending.delete(message.id);
   }
   const params = message.params ?? {};
+  if (message.method === 'Page.fileChooserOpened') {
+    fileChooser = params.backendNodeId as number;
+  }
   if (message.method === 'Runtime.exceptionThrown') {
     browserErrors.push(JSON.stringify(params.exceptionDetails));
   }
@@ -292,6 +300,36 @@ async function click(selector: string): Promise<void> {
     });
   }
 }
+
+/** Espera o seletor de arquivo abrir e escolhe o arquivo, como o usuário na caixa do sistema. */
+async function chooseFile(path: string): Promise<void> {
+  await waitFor(() => fileChooser !== undefined, 'o seletor de arquivo abrir');
+  await send('DOM.setFileInputFiles', {
+    files: [path],
+    backendNodeId: fileChooser,
+  });
+  fileChooser = undefined;
+  await sleep(1200);
+}
+
+/** Solta um arquivo na visualização e diz se o app impediu o comportamento do navegador. */
+const dropFile = (name: string, text: string) =>
+  evaluate<{ over: boolean; drop: boolean }>(`(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(name)}));
+    const target = document.getElementById('preview');
+    const fire = (type) => {
+      const event = new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    return { over: fire('dragover'), drop: fire('drop') };
+  })()`);
+
+const fileState = () =>
+  evaluate<Record<string, unknown>>(
+    `({ heading: document.querySelector('#preview h1, #preview h2')?.textContent ?? null, title: document.title, toast: document.getElementById('toast').textContent })`,
+  );
 
 const pressKey = (target: string, key: string) =>
   evaluate(
@@ -440,8 +478,19 @@ try {
       name: manifest.name,
       display: manifest.display,
       clientMode: manifest.launch_handler?.client_mode,
+      fileHandlers: manifest.file_handlers,
     },
-    { name: 'MDView', display: 'standalone', clientMode: 'navigate-new' },
+    {
+      name: 'MDView',
+      display: 'standalone',
+      clientMode: 'navigate-new',
+      fileHandlers: [
+        {
+          action: './?arquivo',
+          accept: { 'text/markdown': ['.md', '.markdown'] },
+        },
+      ],
+    },
   );
 
   // 1c. Pré-cache: o Mermaid vai inteiro, as fontes só em woff2 e o sw.js não se inclui
@@ -582,6 +631,74 @@ try {
     { h2: 'Do botão Colar', toast: 'Trecho colado' },
   );
 
+  // 7d. Abrir arquivo pelo Ctrl+O, pelo botão Abrir e por arrastar e soltar
+  await send('Page.setInterceptFileChooserDialog', { enabled: true });
+  const headingFile = join(OUTPUT, 'aberto.md');
+  writeFileSync(headingFile, '# Do arquivo\n\nTexto do arquivo.');
+  const plainFile = join(OUTPUT, 'notas_v2.markdown');
+  writeFileSync(plainFile, 'Arquivo sem cabeçalho.');
+  for (const type of ['rawKeyDown', 'keyUp']) {
+    await send('Input.dispatchKeyEvent', {
+      type,
+      key: 'o',
+      code: 'KeyO',
+      windowsVirtualKeyCode: 79,
+      modifiers: 2,
+    });
+  }
+  await chooseFile(headingFile);
+  checkEqual('Ctrl+O abre o arquivo', await fileState(), {
+    heading: 'Do arquivo',
+    title: 'Do arquivo — MDView',
+    toast: 'aberto.md aberto',
+  });
+  await click('#btn-open');
+  await chooseFile(plainFile);
+  checkEqual(
+    'botão Abrir usa o nome do arquivo no título sem cabeçalho',
+    {
+      ...(await fileState()),
+      text: await evaluate(`document.querySelector('#preview p')?.textContent`),
+    },
+    {
+      heading: null,
+      title: 'notas_v2 — MDView',
+      toast: 'notas_v2.markdown aberto',
+      text: 'Arquivo sem cabeçalho.',
+    },
+  );
+  await paste('Colado sem cabeçalho');
+  checkEqual(
+    'colar descarta o nome do arquivo',
+    await evaluate('document.title'),
+    'Colado sem cabeçalho — MDView',
+  );
+  checkEqual(
+    'soltar um arquivo .md',
+    {
+      events: await dropFile('solto.md', '## Solto na janela'),
+      ...(await sleep(1200).then(fileState)),
+    },
+    {
+      events: { over: true, drop: true },
+      heading: 'Solto na janela',
+      title: 'Solto na janela — MDView',
+      toast: 'solto.md aberto',
+    },
+  );
+  await dropFile('notas.txt', '# Texto puro');
+  await sleep(500);
+  checkEqual(
+    'soltar outro tipo de arquivo não troca o trecho',
+    await fileState(),
+    {
+      heading: 'Solto na janela',
+      title: 'Solto na janela — MDView',
+      toast: 'Abra um arquivo .md ou .markdown',
+    },
+  );
+  await send('Page.setInterceptFileChooserDialog', { enabled: false });
+
   // 7c. Abertura com a área de transferência (a permissão já foi concedida)
   await evaluate(`navigator.clipboard.writeText('# Da área de transferência')`);
   await open();
@@ -608,6 +725,31 @@ try {
     ),
     { editing: true, starting: false, focused: 'source' },
   );
+
+  // 7e. Aberta pelo "Abrir com" sem arquivo na launchQueue: não lê a área de transferência
+  await evaluate(`navigator.clipboard.writeText('# Não deve aparecer')`);
+  await send('Page.navigate', { url: `${APP_URL}?arquivo` });
+  await waitFor(
+    () =>
+      evaluate<boolean>(
+        `document.getElementById('layout')?.classList.contains('starting') === false`,
+      ),
+    'a abertura por arquivo desistir',
+  );
+  checkEqual(
+    'abertura por arquivo sem arquivo vai ao editor',
+    await evaluate(
+      `({ launchQueue: 'launchQueue' in window, search: location.search, editing: document.getElementById('layout').classList.contains('editing'), source: document.getElementById('source').value, toast: document.getElementById('toast').textContent })`,
+    ),
+    {
+      launchQueue: true,
+      search: '',
+      editing: true,
+      source: '',
+      toast: 'O arquivo não chegou ao MDView',
+    },
+  );
+  await evaluate(`navigator.clipboard.writeText('')`);
   await pressKey('#source', 'Escape');
 
   // 8. Cores da paleta MDView no escuro do sistema (Radix slate 1 e 12, blue 3)
