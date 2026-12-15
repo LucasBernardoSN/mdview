@@ -513,7 +513,7 @@ try {
     { elk: true, mermaid: true, ttf: false, woff: false },
   );
 
-  // 2. Trecho colado no modo de leitura
+  // 2. Texto colado no modo de leitura
   await pressKey('#source', 'Escape');
   await paste(SAMPLE);
   const rendered = await evaluate<Record<string, unknown>>(`({
@@ -600,7 +600,7 @@ try {
     await evaluate(
       `({ h2: document.querySelector('#preview h2')?.textContent, table: Boolean(document.querySelector('#preview table')), toast: document.getElementById('toast').textContent })`,
     ),
-    { h2: 'Colado', table: true, toast: 'Trecho colado' },
+    { h2: 'Colado', table: true, toast: 'Texto colado' },
   );
 
   // 7. Copiar formatado com clique real
@@ -635,7 +635,7 @@ try {
     await evaluate(
       `({ h2: document.querySelector('#preview h2')?.textContent, toast: document.getElementById('toast').textContent })`,
     ),
-    { h2: 'Do botão Colar', toast: 'Trecho colado' },
+    { h2: 'Do botão Colar', toast: 'Texto colado' },
   );
 
   // 7d. Abrir arquivo pelo Ctrl+O, pelo botão Abrir e por arrastar e soltar

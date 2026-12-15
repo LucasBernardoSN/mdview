@@ -215,7 +215,7 @@ pasteButton.addEventListener('click', async () => {
     return;
   }
   setSource(text);
-  toast('Trecho colado');
+  toast('Texto colado');
 });
 
 fileInput.accept = MARKDOWN_EXTENSIONS.join(',');
@@ -282,7 +282,7 @@ document.addEventListener('paste', (event) => {
   }
   event.preventDefault();
   setSource(text);
-  toast('Trecho colado');
+  toast('Texto colado');
 });
 
 document.addEventListener('keydown', (event) => {

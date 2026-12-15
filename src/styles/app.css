@@ -165,7 +165,7 @@ button:focus-visible {
 }
 
 .markdown-body:empty::before {
-  content: "Nada para mostrar. Cole um trecho com Ctrl+V ou abra o editor.";
+  content: "Nada para mostrar. Cole um texto com Ctrl+V, abra um arquivo .md ou use o editor.";
   color: var(--muted);
 }
 
