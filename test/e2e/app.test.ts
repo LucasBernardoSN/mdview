@@ -767,7 +767,7 @@ try {
     node: 'rgb(13, 40, 71)',
   });
 
-  // 9. Impressão sai no modo claro mesmo com o sistema escuro
+  // 9. Impressão sai no modo claro mesmo com o sistema escuro, sem cortar blocos largos
   await colorScheme('dark', 'print');
   checkEqual(
     'impressão em modo claro e sem barra',
@@ -775,6 +775,37 @@ try {
       `({ body: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.querySelector('#preview p')).color, toolbar: getComputedStyle(document.querySelector('.toolbar')).display })`,
     ),
     { body: 'rgb(255, 255, 255)', text: 'rgb(28, 32, 36)', toolbar: 'none' },
+  );
+  // Código e tabela mais largos que a página: o conteúdo quebra em vez de passar da borda.
+  checkEqual(
+    'impressão quebra código e tabela largos e deixa blocos grandes quebrarem',
+    await evaluate(`(() => {
+      const preview = document.getElementById('preview');
+      const extra = document.createElement('div');
+      extra.innerHTML = '<pre><code>' + 'x'.repeat(400) + '</code></pre>'
+        + '<table><tr><td><a href="#">https://exemplo.com/' + 'caminho/'.repeat(40) + '</a></td><td>x</td></tr></table>';
+      preview.append(extra);
+      const fits = (element) => element.getBoundingClientRect().width <= preview.clientWidth
+        && element.scrollWidth <= element.clientWidth;
+      const result = {
+        pre: fits(extra.querySelector('pre')),
+        table: fits(extra.querySelector('table')),
+        tableBreak: getComputedStyle(preview.querySelector('table')).breakInside,
+        preBreak: getComputedStyle(preview.querySelector('pre')).breakInside,
+        rowBreak: getComputedStyle(preview.querySelector('tr')).breakInside,
+        headingBreak: getComputedStyle(preview.querySelector('h2')).breakAfter,
+      };
+      extra.remove();
+      return result;
+    })()`),
+    {
+      pre: true,
+      table: true,
+      tableBreak: 'auto',
+      preBreak: 'auto',
+      rowBreak: 'avoid',
+      headingBreak: 'avoid',
+    },
   );
   await colorScheme('dark');
 

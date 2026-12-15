@@ -472,10 +472,39 @@ button.primary:hover {
     max-width: none;
     padding: 0;
   }
-  pre,
-  table,
+  /*
+   * O papel não rola: linha longa de código quebra em vez de ser cortada na borda da página.
+   * Desenho em ASCII largo perde o alinhamento, mas o conteúdo sai inteiro.
+   */
+  .markdown-body pre,
+  .markdown-body pre > code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .markdown-body pre,
+  .markdown-body table {
+    overflow: visible;
+  }
+  /*
+   * Tabela e código quebram entre páginas: mantê-los inteiros jogava o bloco para a página seguinte
+   * e deixava meia página em branco. A linha da tabela fica inteira, e o Chrome repete o cabeçalho.
+   * Fórmula e diagrama são pequenos e ficam inteiros.
+   */
+  .markdown-body tr,
   .katex-display,
   .mermaid-diagram {
     break-inside: avoid;
+  }
+  /*
+   * Célula com palavra mais larga que a página faria o Chrome encolher o documento inteiro. O
+   * `anywhere` fica só em link e código, onde aparecem as sequências sem espaço, como URLs: nas
+   * outras palavras ele estreitaria as colunas e partiria palavras curtas.
+   */
+  .markdown-body :is(td, th) :is(a, code) {
+    overflow-wrap: anywhere;
+  }
+  /* O título não fica sozinho no fim da página, separado do conteúdo */
+  .markdown-body :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
   }
 }
