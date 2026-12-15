@@ -2,7 +2,7 @@
   "name": "mdview",
   "version": "0.1.0",
   "private": true,
-  "description": "Visualizador de markdown que roda inteiro no navegador e funciona offline.",
+  "description": "Visualizador de markdown que roda no navegador e pode ser instalado como aplicativo.",
   "license": "MIT",
   "author": "Lucas Bernardo",
   "type": "module",
