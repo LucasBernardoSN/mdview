@@ -65,7 +65,7 @@ export default defineConfig({
         name: 'MDView',
         short_name: 'MDView',
         description:
-          'Visualizador de markdown para trechos colados, instalável como app web.',
+          'Visualizador de markdown que roda inteiro no navegador e funciona offline.',
         lang: 'pt-BR',
         id: './',
         start_url: './',

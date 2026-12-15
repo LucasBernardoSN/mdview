@@ -1,8 +1,11 @@
 # MDView
 
-Visualizador de markdown para trechos colados, em geral saída de IA. O nome exibido é MDView, e o
-repositório e o pacote se chamam `mdview`. É um app web estático, instalável como PWA e publicado
-no GitHub Pages. Tudo roda no navegador: o trecho nunca sai da máquina.
+Visualizador de markdown que roda inteiro no navegador e funciona offline. O texto entra colado ou
+por arquivo `.md`. O nome exibido é MDView, e o repositório e o pacote se chamam `mdview`. É um app
+web estático, instalável como PWA e publicado no GitHub Pages. O texto nunca sai da máquina.
+
+O README é a apresentação do projeto pessoal, em tom factual: o que o app faz e como usar, sem
+detalhes de implementação, que ficam neste arquivo e nos comentários do código.
 
 ## Comandos
 

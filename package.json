@@ -2,7 +2,7 @@
   "name": "mdview",
   "version": "0.1.0",
   "private": true,
-  "description": "Visualizador de markdown para trechos colados, instalável como app web.",
+  "description": "Visualizador de markdown que roda inteiro no navegador e funciona offline.",
   "license": "MIT",
   "author": "Lucas Bernardo",
   "type": "module",
