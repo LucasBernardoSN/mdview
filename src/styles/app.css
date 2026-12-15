@@ -148,11 +148,20 @@ button:focus-visible {
   min-height: 0;
 }
 
+/*
+ * Largura Legível: 980 px com 45 px de margem lateral, os valores recomendados no README do
+ * github-markdown-css (MIT) para imitar a caixa do README no GitHub. Sobram 890 px para o texto.
+ * A opção Tela inteira (`data-width="full"`, src/ui/theme.ts) tira o limite.
+ */
 .markdown-body {
-  max-width: 920px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 40px 48px 96px;
+  padding: 40px 45px 96px;
   background: transparent;
+}
+
+[data-width="full"] .markdown-body {
+  max-width: none;
 }
 
 .markdown-body:empty::before {

@@ -351,8 +351,14 @@ const themeState = () =>
   evaluate<Record<string, unknown>>(`({
     scheme: document.documentElement.dataset.scheme,
     palette: document.documentElement.dataset.palette,
+    width: document.documentElement.dataset.width,
     checked: [...document.querySelectorAll('#theme-menu input:checked')].map((input) => input.value),
   })`);
+
+const contentWidth = () =>
+  evaluate<number>(
+    `Math.round(document.getElementById('preview').getBoundingClientRect().width)`,
+  );
 
 const themeColorMeta = () =>
   evaluate<string | null>(
@@ -443,7 +449,8 @@ try {
   checkEqual('abre no tema padrão', await themeState(), {
     scheme: 'system',
     palette: 'mdview',
-    checked: ['system', 'mdview'],
+    width: 'readable',
+    checked: ['system', 'mdview', 'readable'],
   });
   checkEqual(
     'theme-color segue o fundo do tema escuro',
@@ -799,7 +806,7 @@ try {
   await screenshot('mdview-dark', 1600);
   await viewport(1000);
 
-  // 11. Menu Tema: modo claro e paleta GitHub
+  // 11. Menu Tema: modo claro, paleta GitHub e largura
   await click('#btn-theme');
   await sleep(200);
   check(
@@ -835,6 +842,14 @@ try {
   });
   await screenshot('github-light', 1600);
   await viewport(1000);
+  checkEqual('largura Legível de 980 px', await contentWidth(), 980);
+  await click('#theme-menu input[value="full"]');
+  await sleep(200);
+  checkEqual(
+    'largura Tela inteira ocupa a janela',
+    await contentWidth(),
+    await evaluate(`document.getElementById('preview-scroll').clientWidth`),
+  );
 
   // 12. A escolha vale na próxima abertura (com a área de transferência vazia, abre no editor)
   await evaluate(`navigator.clipboard.writeText('')`);
@@ -842,10 +857,12 @@ try {
   checkEqual('tema salvo na reabertura', await themeState(), {
     scheme: 'light',
     palette: 'github',
-    checked: ['light', 'github'],
+    width: 'full',
+    checked: ['light', 'github', 'full'],
   });
   await click('#btn-theme');
   await sleep(200);
+  await click('#theme-menu input[value="readable"]');
   await click('#theme-menu input[value="dark"]');
   await sleep(200);
   await pressKey('#theme-menu', 'Escape');

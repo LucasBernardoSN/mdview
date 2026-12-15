@@ -14,6 +14,7 @@ import {
 import { setupInstall } from './ui/install';
 import {
   type ColorScheme,
+  type ContentWidth,
   currentTheme,
   isDark,
   type Palette,
@@ -151,16 +152,20 @@ function startPrint(): void {
 // ---------------------------------------------------------------------------
 
 function syncThemeMenu(): void {
-  const { scheme, palette } = currentTheme();
+  const theme = currentTheme();
   for (const input of themeMenu.querySelectorAll<HTMLInputElement>('input')) {
-    input.checked =
-      input.value === (input.name === 'scheme' ? scheme : palette);
+    input.checked = input.value === theme[input.name as keyof typeof theme];
   }
 }
 
 themeMenu.addEventListener('change', (event) => {
   const input = event.target as HTMLInputElement;
   const theme = currentTheme();
+  if (input.name === 'width') {
+    // A largura não muda cor nenhuma: os diagramas ficam como estão.
+    setTheme({ ...theme, width: input.value as ContentWidth });
+    return;
+  }
   if (input.name === 'scheme') {
     theme.scheme = input.value as ColorScheme;
   } else {

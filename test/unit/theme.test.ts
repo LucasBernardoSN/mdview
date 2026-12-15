@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mermaidTheme } from '../../src/markdown/mermaid-theme';
 import {
@@ -7,31 +9,59 @@ import {
   THEME_STORAGE_KEY,
 } from '../../src/ui/theme';
 
+// O Vitest roda a partir da raiz do projeto. No jsdom, `import.meta.url` não é um caminho `file:`.
+const BOOT_SCRIPT = readFileSync('public/theme-boot.js', 'utf8');
+
+/** Roda o `public/theme-boot.js` como o navegador roda o script clássico do `<head>`. */
+const bootTheme = () => new Function(BOOT_SCRIPT)();
+
 describe('tema', () => {
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset.scheme;
     delete document.documentElement.dataset.palette;
+    delete document.documentElement.dataset.width;
   });
 
   it('usa o padrão sem atributos ou com valores desconhecidos', () => {
-    expect(currentTheme()).toEqual({ scheme: 'system', palette: 'mdview' });
+    const fallback = { scheme: 'system', palette: 'mdview', width: 'readable' };
+    expect(currentTheme()).toEqual(fallback);
     document.documentElement.dataset.scheme = 'sepia';
     document.documentElement.dataset.palette = 'solarized';
-    expect(currentTheme()).toEqual({ scheme: 'system', palette: 'mdview' });
+    document.documentElement.dataset.width = 'wide';
+    expect(currentTheme()).toEqual(fallback);
   });
 
   it('aplica nos atributos e salva no localStorage', () => {
-    setTheme({ scheme: 'dark', palette: 'github' });
-    expect(document.documentElement.dataset).toMatchObject({
-      scheme: 'dark',
+    const theme = { scheme: 'dark', palette: 'github', width: 'full' } as const;
+    setTheme(theme);
+    expect(document.documentElement.dataset).toMatchObject(theme);
+    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '')).toEqual(
+      theme,
+    );
+    expect(currentTheme()).toEqual(theme);
+  });
+
+  it('restaura no boot o tema salvo antes da opção de largura', () => {
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ scheme: 'light', palette: 'github' }),
+    );
+    bootTheme();
+    expect(currentTheme()).toEqual({
+      scheme: 'light',
       palette: 'github',
+      width: 'readable',
     });
-    expect(JSON.parse(localStorage.getItem(THEME_STORAGE_KEY) ?? '')).toEqual({
-      scheme: 'dark',
-      palette: 'github',
-    });
-    expect(currentTheme()).toEqual({ scheme: 'dark', palette: 'github' });
+  });
+
+  it('restaura no boot a largura salva', () => {
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ scheme: 'dark', palette: 'mdview', width: 'full' }),
+    );
+    bootTheme();
+    expect(currentTheme().width).toBe('full');
   });
 
   it('resolve o modo do sistema', () => {

@@ -1,20 +1,31 @@
 /**
- * Tema do app: o modo de cor e a paleta, guardados como `data-scheme` e `data-palette` no
- * `<html>`. O CSS lê os atributos (src/styles/theme.css), e o `public/theme-boot.js` os restaura
+ * Tema do app: o modo de cor, a paleta e a largura do conteúdo, guardados como `data-scheme`,
+ * `data-palette` e `data-width` no `<html>`. O CSS lê os atributos (src/styles/theme.css), e o `public/theme-boot.js` os restaura
  * da escolha salva antes da primeira pintura.
  */
 
 export const SCHEMES = ['system', 'light', 'dark'] as const;
 export const PALETTES = ['mdview', 'github'] as const;
+/** `readable` limita a largura do conteúdo (app.css), `full` usa a janela inteira. */
+export const WIDTHS = ['readable', 'full'] as const;
 
 export type ColorScheme = (typeof SCHEMES)[number];
 export type Palette = (typeof PALETTES)[number];
-export type Theme = { scheme: ColorScheme; palette: Palette };
+export type ContentWidth = (typeof WIDTHS)[number];
+export type Theme = {
+  scheme: ColorScheme;
+  palette: Palette;
+  width: ContentWidth;
+};
 
 /** Chave do localStorage, lida também pelo `public/theme-boot.js`. */
 export const THEME_STORAGE_KEY = 'mdview:theme';
 
-export const DEFAULT_THEME: Theme = { scheme: 'system', palette: 'mdview' };
+export const DEFAULT_THEME: Theme = {
+  scheme: 'system',
+  palette: 'mdview',
+  width: 'readable',
+};
 
 function isOneOf<T extends string>(
   values: readonly T[],
@@ -26,10 +37,11 @@ function isOneOf<T extends string>(
 export function currentTheme(
   root: HTMLElement = document.documentElement,
 ): Theme {
-  const { scheme, palette } = root.dataset;
+  const { scheme, palette, width } = root.dataset;
   return {
     scheme: isOneOf(SCHEMES, scheme) ? scheme : DEFAULT_THEME.scheme,
     palette: isOneOf(PALETTES, palette) ? palette : DEFAULT_THEME.palette,
+    width: isOneOf(WIDTHS, width) ? width : DEFAULT_THEME.width,
   };
 }
 
@@ -43,6 +55,7 @@ export function setTheme(
 ): void {
   root.dataset.scheme = theme.scheme;
   root.dataset.palette = theme.palette;
+  root.dataset.width = theme.width;
   try {
     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(theme));
   } catch {

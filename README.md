@@ -15,6 +15,7 @@ Endereço: <https://lucasbernardosn.github.io/mdview/>
 - Modo claro, escuro ou conforme o sistema, com duas paletas: a do MDView, feita com as escalas
   do [Radix Colors](https://www.radix-ui.com/colors), e a do GitHub. A impressão e o PDF saem
   sempre no modo claro da paleta escolhida.
+- Largura Legível, de 980 px como no GitHub, ou Tela inteira, para tabelas e diagramas largos.
 
 ## Uso
 
@@ -25,7 +26,7 @@ Endereço: <https://lucasbernardosn.github.io/mdview/>
 | Abrir ou fechar o editor | Botão **Editar** ou tecla E. Esc fecha o editor |
 | Copiar com formatação | Botão **Copiar**, para colar em e-mail ou documento |
 | Imprimir ou salvar PDF | Botão **PDF** ou Ctrl+P |
-| Trocar o modo ou a paleta | Botão **Tema**. A escolha fica salva para a próxima abertura |
+| Trocar o modo, a paleta ou a largura | Botão **Tema**. A escolha fica salva para a próxima abertura |
 
 ## Instalação e uso offline
 

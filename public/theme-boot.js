@@ -8,6 +8,7 @@
   const root = document.documentElement;
   root.dataset.scheme = 'system';
   root.dataset.palette = 'mdview';
+  root.dataset.width = 'readable';
   try {
     const saved = JSON.parse(localStorage.getItem('mdview:theme') ?? 'null');
     if (['system', 'light', 'dark'].includes(saved?.scheme)) {
@@ -15,6 +16,10 @@
     }
     if (['mdview', 'github'].includes(saved?.palette)) {
       root.dataset.palette = saved.palette;
+    }
+    // Tema salvo antes da opção de largura não tem o campo e fica no padrão.
+    if (['readable', 'full'].includes(saved?.width)) {
+      root.dataset.width = saved.width;
     }
   } catch {
     // Valor corrompido ou armazenamento bloqueado: fica o tema padrão.
